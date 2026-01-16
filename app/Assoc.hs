@@ -8,8 +8,8 @@ type Assoc key value = [(key,value)]
 
 -- An empty association list
 
-empty:: Assoc key value
-empty = undefined
+empty :: Assoc key value
+empty = []
 
 -- Return the Maybe-wrapped value associated with a key in
 -- an association list, e.g.,
@@ -19,7 +19,10 @@ empty = undefined
 
 find :: Eq key => key -> Assoc key value 
      -> Maybe value
-find = undefined
+find key [] = Nothing
+find key ((k,v):rest)
+     | k == key = Just v
+     | otherwise = find key rest
 
 -- Return the value associated with a key in
 -- an association list, returning the default value if the
@@ -29,15 +32,18 @@ find = undefined
 --    findWithDefault 4 'd' [('a',1),('b',2),('c',3)] = 4
 
 findWithDefault :: Eq key => value -> key -> Assoc key value -> value
-findWithDefault = undefined
+findWithDefault value key [] = value
+findWithDefault value key ((k,v):rest) 
+     | k == key = v 
+     | otherwise = findWithDefault value key rest
 
 -- Delete a key from an Association List, e.g,,
 --
 --    delete 'b' [('a',1),('b',2),('c',3)] = [('a',1),('c',3)]
 
-delete :: Eq key => key 
-          -> Assoc key value -> Assoc key value
-delete = undefined
+delete :: Eq key => 
+          key -> Assoc key value -> Assoc key value
+delete key list = filter(\(k,v) -> k /= key) list
 
 -- Insert a key value pair into an association list. Note that if the key is already
 -- present, it should be deleted first to maintain the single-occurrence convention, e.g.,
@@ -47,7 +53,8 @@ delete = undefined
 
 insert :: (Eq key) => key -> value 
        -> Assoc key value -> Assoc key value
-insert = undefined
+insert key value list = (key, value) : delete key list
+
 
 -- Modify the value asssociated with a key in an AssociationList. If the key isn't
 -- present, it should be bound to the provided default value, e.g.,
@@ -57,7 +64,12 @@ insert = undefined
 
 modifyWithDefault :: Eq key => (value -> value) -> value -> key 
                   -> Assoc key value -> Assoc key value
-modifyWithDefault = undefined
+modifyWithDefault operation defaultValue key list =
+     case find key list of
+          Nothing ->
+               insert key defaultValue list
+          Just value ->
+               insert key (operation value) list
 
 -- Does the given key occur in an Association List? E.g.,
 -- 
@@ -65,7 +77,12 @@ modifyWithDefault = undefined
 --    'd' `isKeyOf` [('a',1),('b',2),('c',3)] = False
 
 isKeyOf :: Eq key => key -> Assoc key value -> Bool
-isKeyOf = undefined
+isKeyOf key list = 
+     case find key list of
+          Nothing
+               -> False
+          Just value
+               -> True
 
 -- Does the given value occur in an Association List? E.g.,
 -- 
@@ -73,4 +90,4 @@ isKeyOf = undefined
 --    4 `isValueOf` [('a',1),('b',2),('c',3)] = False
 
 isValueOf :: Eq value => value -> Assoc key value -> Bool
-isValueOf = undefined
+isValueOf value list = any (\(_,v) -> v == value) lists
