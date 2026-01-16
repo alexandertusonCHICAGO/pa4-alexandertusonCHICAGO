@@ -19,7 +19,7 @@ empty = []
 
 find :: Eq key => key -> Assoc key value 
      -> Maybe value
-find key [] = Nothing
+find _ [] = Nothing
 find key ((k,v):rest)
      | k == key = Just v
      | otherwise = find key rest
@@ -32,7 +32,7 @@ find key ((k,v):rest)
 --    findWithDefault 4 'd' [('a',1),('b',2),('c',3)] = 4
 
 findWithDefault :: Eq key => value -> key -> Assoc key value -> value
-findWithDefault value key [] = value
+findWithDefault value _ [] = value
 findWithDefault value key ((k,v):rest) 
      | k == key = v 
      | otherwise = findWithDefault value key rest
@@ -43,7 +43,7 @@ findWithDefault value key ((k,v):rest)
 
 delete :: Eq key => 
           key -> Assoc key value -> Assoc key value
-delete key list = filter(\(k,v) -> k /= key) list
+delete key list = filter(\(k,_) -> k /= key) list
 
 -- Insert a key value pair into an association list. Note that if the key is already
 -- present, it should be deleted first to maintain the single-occurrence convention, e.g.,
@@ -81,7 +81,7 @@ isKeyOf key list =
      case find key list of
           Nothing
                -> False
-          Just value
+          Just _
                -> True
 
 -- Does the given value occur in an Association List? E.g.,
@@ -90,4 +90,4 @@ isKeyOf key list =
 --    4 `isValueOf` [('a',1),('b',2),('c',3)] = False
 
 isValueOf :: Eq value => value -> Assoc key value -> Bool
-isValueOf value list = any (\(_,v) -> v == value) lists
+isValueOf value list = any (\(_,v) -> v == value) list
