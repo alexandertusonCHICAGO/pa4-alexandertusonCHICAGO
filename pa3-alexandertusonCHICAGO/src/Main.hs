@@ -1,21 +1,22 @@
 import System.Environment (getArgs)
-import System.Exit (die)
 import Data.Char (ord, chr, isAscii, isLower, isUpper, isAlpha, toLower)
 import Data.List (maximumBy)
 import Data.Ord (comparing)
-import System.IO.Unsafe (unsafePerformIO)
 
 
 main :: IO ()
 main = do
-    putStrLn "Starting program..."
     args <- getArgs
-    interact (processor args)
-  where
-    processor ("--encrypt":password:_) = \input -> format (encrypt input password)
-    processor ("--decrypt":password:_) = \input -> format (decrypt input password)
-    processor ("--decrypt-auto":_)    = \input -> format (decryptWithoutPassword input)
-    processor _                        = \_ -> "usage: vigenere (--encrypt PASSWORD | --decrypt PASSWORD | --decrypt-auto)\n"
+    input <- getContents
+    case args of
+        ("--encrypt":password:_) -> putStrLn $ format (encrypt input password)
+        ("--decrypt":password:_) -> putStrLn $ format (decrypt input password)
+        ("--decrypt-auto":_) -> do
+            let password  = decryptWithoutPassword input
+                plaintext = decrypt input password
+            putStrLn $ "password: " ++ password
+            putStrLn plaintext
+        _ -> putStrLn "usage: vigenere (--encrypt PASSWORD | --decrypt PASSWORD | --decrypt-auto)"
 
 
 encrypt :: String -> String -> String
@@ -91,7 +92,7 @@ calcMean nums = fromIntegral (sum nums) / fromIntegral (length nums)
 
 
 calcStdev :: [Int] -> Double
-calcStdev xs = sqrt $ sum (map (\x -> (fromIntegral x - m) ^ 2) xs) / fromIntegral (length xs)
+calcStdev xs = sqrt $ sum (map (\x -> (fromIntegral x - m) ** 2) xs) / fromIntegral (length xs)
   where
     m = calcMean xs
 
@@ -125,8 +126,8 @@ shiftChar n = chr (ord 'a' + n `mod` 26)
 
 -- turn candidate phase into frequency vector
 makeFrequencyVector :: String -> Int -> [Int]
-makeFrequencyVector phase shift =
-    let shifted = map (`decipherChar` shiftChar shift) phase
+makeFrequencyVector phase _shift =
+    let shifted = map (`decipherChar` shiftChar _shift) phase
         letters = ['a' .. 'z']
     in [ length (filter (== l) shifted) | l <- letters ]
 
@@ -145,7 +146,7 @@ shiftToChar n = chr (ord 'a' + n)
 findMostLikely :: [Double] -> String -> Char
 findMostLikely english phase = 
     let candidates = [0..25]
-        scored = [(shiftToChar shift, dot (makeFrequencyVector phase shift) english) | shift <- candidates]
+        scored = [(shiftToChar _shift, dot (makeFrequencyVector phase _shift) english) | _shift <- candidates]
         (best, _) = maximumBy (comparing snd) scored
     in best
 
@@ -176,15 +177,10 @@ decryptWithoutPassword input =
         dists        = distances peaks
         keyLen       = findKeyLength dists
         key          = assembleKey cleaned keyLen englishFrequency
-    in unsafePerformIO $ do
-        putStrLn $ "Cleaned text: " ++ take 100 cleaned ++ "..."
-        putStrLn $ "Coincidences: " ++ show coincidences
-        putStrLn $ "Mean: " ++ show meanVal ++ ", Stdev: " ++ show stdevVal
-        putStrLn $ "Peaks: " ++ show peaks
-        putStrLn $ "Distances: " ++ show dists
-        putStrLn $ "Guessed key length: " ++ show keyLen
-        putStrLn $ "Guessed key: " ++ key
-        return $ decrypt cleaned key
+    in decrypt cleaned key
+
+
+-- adding this comment so I can change this file and recommit hoping it works
 
 
 
